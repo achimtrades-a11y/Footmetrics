@@ -93,4 +93,150 @@ footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-s
 <script>
 function checkTotal(){const h=Number(document.getElementById('home').value),d=Number(document.getElementById('draw').value),a=Number(document.getElementById('away').value);const out=document.getElementById('result');if([h,d,a].some(x=>x<0||x>100)||h+d+a!==100){out.textContent='The three estimates must each be between 0 and 100 and add up to exactly 100%. Current total: '+(h+d+a)+'%.';out.style.color='#f2bd55'}else{out.textContent='Valid distribution: Home '+h+'%, Draw '+d+'%, Away '+a+'%. These are manually entered demonstration estimates, not a forecast.';out.style.color='#21c77a'}}
 </script>
+ 
+<section id="fotmetric-live">
+  <h2>⚽ LIVE FOOTBALL SCORES</h2>
+  <p>Worldwide football — live match updates</p>
+  <button id="refresh-scores">Refresh Scores</button>
+  <div id="live-matches">Loading live matches...</div>
+</section>
+
+<style>
+#fotmetric-live {
+  padding: 25px 12px;
+  margin: 25px auto;
+  max-width: 900px;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+#fotmetric-live h2 {
+  color: #20d879;
+}
+#refresh-scores {
+  background: #20d879;
+  color: #07130d;
+  border: 0;
+  padding: 12px 20px;
+  border-radius: 7px;
+  font-weight: bold;
+  margin: 12px 0;
+}
+.live-card {
+  background: #17221e;
+  border: 1px solid #294638;
+  border-radius: 10px;
+  padding: 15px;
+  margin: 12px 0;
+}
+.live-league {
+  color: #20d879;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.live-team {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 9px 0;
+}
+.live-team img {
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+}
+.live-score {
+  font-size: 20px;
+  font-weight: bold;
+  margin-left: auto;
+}
+.live-status {
+  color: #20d879;
+  font-size: 12px;
+  margin-top: 10px;
+}
+</style>
+
+<script>
+const LIVE_API =
+"https://bitter-wood-aa47.achimtrades.workers.dev/fixtures?live=all";
+
+const matchesBox = document.getElementById("live-matches");
+const refreshButton = document.getElementById("refresh-scores");
+
+async function loadLiveScores() {
+  matchesBox.textContent = "Loading live matches...";
+  refreshButton.disabled = true;
+
+  try {
+    const response = await fetch(LIVE_API);
+    const data = await response.json();
+
+    if (!response.ok || !Array.isArray(data.response)) {
+      throw new Error(data.message || "Unable to load scores");
+    }
+
+    matchesBox.replaceChildren();
+
+    if (data.response.length === 0) {
+      matchesBox.textContent = "No live matches at the moment.";
+      return;
+    }
+
+    data.response.forEach(match => {
+      const card = document.createElement("div");
+      card.className = "live-card";
+
+      const league = document.createElement("div");
+      league.className = "live-league";
+      league.textContent =
+        match.league.name + " — " + match.league.country;
+
+      card.appendChild(league);
+
+      ["home", "away"].forEach(side => {
+        const team = match.teams[side];
+
+        const line = document.createElement("div");
+        line.className = "live-team";
+
+        const logo = document.createElement("img");
+        logo.src = team.logo;
+        logo.alt = "";
+        logo.onerror = () => logo.remove();
+
+        const name = document.createElement("span");
+        name.textContent = team.name;
+
+        const score = document.createElement("span");
+        score.className = "live-score";
+        score.textContent = match.goals[side] ?? "-";
+
+        line.append(logo, name, score);
+        card.appendChild(line);
+      });
+
+      const status = document.createElement("div");
+      status.className = "live-status";
+      status.textContent =
+        match.fixture.status.long +
+        (match.fixture.status.elapsed != null
+          ? " • " + match.fixture.status.elapsed + "'"
+          : "");
+
+      card.appendChild(status);
+      matchesBox.appendChild(card);
+    });
+
+  } catch (error) {
+    matchesBox.textContent =
+      "Could not load live scores. Please try again.";
+  } finally {
+    refreshButton.disabled = false;
+  }
+}
+
+refreshButton.addEventListener("click", loadLiveScores);
+loadLiveScores();
+</script>
+
 </body></html>
