@@ -155,14 +155,12 @@ function checkTotal(){const h=Number(document.getElementById('home').value),d=Nu
   margin-top: 10px;
 }
 </style>
-
 <script>
 const LIVE_API =
 "https://bitter-wood-aa47.achimtrades.workers.dev/fixtures?live=all";
-
 const matchesBox = document.getElementById("live-matches");
+const mainMatchesBox = document.getElementById("main-live-matches");
 const refreshButton = document.getElementById("refresh-scores");
-
 async function loadLiveScores() {
   matchesBox.textContent = "Loading live matches...";
   refreshButton.disabled = true;
@@ -224,7 +222,11 @@ async function loadLiveScores() {
           : "");
 
       card.appendChild(status);
-      matchesBox.appendChild(card);
+      matchesBox.appendChild(card.cloneNode(true));
+
+if (mainMatchesBox) {
+  mainMatchesBox.appendChild(card);
+}
     });
 
   } catch (error) {
