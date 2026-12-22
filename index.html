@@ -232,5 +232,80 @@ if (mainMatchesBox) {
 refreshButton.addEventListener("click", loadLiveScores);
 loadLiveScores();
 </script>
+ 
+<section id="football-analysis" class="analysis-section">
+  <h2>⚽ Football Analysis Centre</h2>
+  <p>Beyond the Game — Understand Every Match.</p>
 
-</body></html>
+  <div class="analysis-grid">
+    <div class="analysis-card">
+      <h3>📊 Match Predictions</h3>
+      <p>Match winner, draw and probability analysis.</p>
+    </div>
+
+    <div class="analysis-card">
+      <h3>🤝 Head-to-Head</h3>
+      <p>Compare previous meetings between teams.</p>
+    </div>
+
+    <div class="analysis-card">
+      <h3>📈 Team Form</h3>
+      <p>Review each team's last five matches.</p>
+    </div>
+
+    <div class="analysis-card">
+      <h3>⚽ Goals Analysis</h3>
+      <p>Goals scored, conceded and averages.</p>
+    </div>
+
+    <div class="analysis-card">
+      <h3>🔍 Team Comparison</h3>
+      <p>Compare team performance and statistics.</p>
+    </div>
+
+    <div class="analysis-card">
+      <h3>🎯 Over/Under Analysis</h3>
+      <p>Explore goal trends and probabilities.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.analysis-section {
+  padding: 30px 20px;
+  margin: 25px 0;
+  background: #101f32;
+  border-radius: 16px;
+  color: white;
+}
+.analysis-section h2 {
+  color: #20c982;
+}
+.analysis-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+.analysis-card {
+  background: #192c25;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid #24543d;
+}
+.analysis-card h3 {
+  color: #20c982;
+  font-size: 16px;
+}
+.analysis-card p {
+  color: #d0d8d3;
+  font-size: 13px;
+}
+@media(max-width:500px) {
+  .analysis-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+
+
+</body></html> 
