@@ -305,6 +305,25 @@ loadLiveScores();
     grid-template-columns: 1fr;
   }
 }
+async function loadMatchAnalysis(fixtureId) {
+  try {
+    const response = await fetch(
+      `https://bitter-wood-aa47.achimtrades.workers.dev/analysis?fixture=${fixtureId}`
+    );
+
+    if (!response.ok) {
+      throw new Error("Analysis data unavailable");
+    }
+
+    const result = await response.json();
+
+    console.log("Match statistics:", result);
+
+    return result;
+  } catch (error) {
+    console.error("Match Analysis Error:", error);
+  }
+     }
 </style>
 
 
