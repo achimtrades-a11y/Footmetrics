@@ -306,6 +306,13 @@ loadLiveScores();
   }
 }
 </style>
+const WORKER_URL = "https://bitter-wood-aa47.<your-subdomain>.workers.dev";
+
+async function showStats(fixtureId) {
+  const res = await fetch(`${WORKER_URL}/analysis?fixture=${fixtureId}`);
+  const data = await res.json();
+  console.log("Match stats:", data);
+}
 
 
 </body></html> 
