@@ -214,6 +214,8 @@ async function loadLiveScores() {
           : "");
 
       card.appendChild(status);
+card.style.cursor = "pointer";
+card.addEventListener("click", () => showStats(match.fixture.id));
       matchesBox.appendChild(card.cloneNode(true));
 
 if (mainMatchesBox) {
