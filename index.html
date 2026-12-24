@@ -306,8 +306,7 @@ loadLiveScores();
   }
 }
 </style>
-const WORKER_URL = "https://bitter-wood-aa47.<your-subdomain>.workers.dev";
-
+const WORKER_URL = "https://bitter-wood-aa47.achimtrades.workers.dev";
 async function showStats(fixtureId) {
   const res = await fetch(`${WORKER_URL}/analysis?fixture=${fixtureId}`);
   const data = await res.json();
