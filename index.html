@@ -317,6 +317,55 @@
       padding: 18px 6px;
       text-align: center;
     }
+     .lineup-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .lineup-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--accent);
+    }
+    .player-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      font-size: 12px;
+    }
+    .player-chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+    .table-wrap { overflow-x: auto; }
+    .standings-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .standings-table th, .standings-table td {
+      padding: 7px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      white-space: nowrap;
+    }
+    .standings-table th { color: var(--muted); font-weight: 700; }
+    .standings-table td.team-cell {
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .standings-table img { width: 16px; height: 16px; object-fit: contain; }
+    .highlight-row { background: var(--accent-soft); }
   </style>
 </head>
 <body>
