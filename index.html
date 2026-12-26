@@ -438,120 +438,16 @@
     let allMatches = [];
     let selectedMatch = null;
     let activeTab = "stats";
-    let analysisCache = null;
-    let autoTimer = null;
-
-    function parseNum(val) {
-      if (val == null) return 0;
-      const n = parseFloat(String(val).replace("%", ""));
-      return Number.isFinite(n) ? n : 0;
-    }
-
-    function groupByLeague(matches) {
-      const map = new Map();
-      for (const m of matches) {
-        const key = `${m.league.id}-${m.league.name}`;
-        if (!map.has(key)) {
-          map.set(key, {
-            id: m.league.id,
-            name: m.league.name,
-            country: m.league.country,
-            logo: m.league.logo,
-            matches: []
-          });
-        }
-        map.get(key).matches.push(m);
-      }
-      return [...map.values()];
-    }
-
-    function renderFeed() {
-      const q = searchInput.value.trim().toLowerCase();
-      const filtered = q
-        ? allMatches.filter((m) =>
-            `${m.teams.home.name} ${m.teams.away.name} ${m.league.name} ${m.league.country}`
-              .toLowerCase()
-              .includes(q)
-          )
-        : allMatches;
-
-      if (!filtered.length) {
-        feed.innerHTML = `<div class="empty-note">No matches match your filter.</div>`;
-        return;
-      }
-
-      const groups = groupByLeague(filtered);
-      feed.innerHTML = groups
-        .map(
-          (g) => `
-          <div class="league-group">
-            <div class="league-header">
-              <div class="league-left">
-                ${g.logo ? `<img src="${g.logo}" alt="" onerror="this.remove()" />` : ""}
-                <span>${g.name}</span>
-              </div>
-              <span class="league-count">${g.matches.length}</span>
-            </div>
-            ${g.matches
-              .map((m) => {
-                const isActive = selectedMatch && selectedMatch.fixture.id === m.fixture.id;
-                const elapsed = m.fixture.status.elapsed != null ? `${m.fixture.status.elapsed}'` : m.fixture.status.short;
-                return `
-                  <div class="match-row ${isActive ? "active" : ""}" data-id="${m.fixture.id}">
-                    <div class="status-col">
-                      ${elapsed}
-                      <span class="status-sub">${m.fixture.status.short}</span>
-                    </div>
-                    <div class="teams-col">
-                      <div class="team-line">
-                        <img src="${m.teams.home.logo}" alt="" onerror="this.remove()" />
-                        <span class="team-name">${m.teams.home.name}</span>
-                      </div>
-                      <div class="team-line">
-                        <img src="${m.teams.away.logo}" alt="" onerror="this.remove()" />
-                        <span class="team-name">${m.teams.away.name}</span>
-                      </div>
-                    </div>
-                    <div class="scores-col">
-                      <span>${m.goals.home ?? 0}</span>
-                      <span>${m.goals.away ?? 0}</span>
-                    </div>
-                  </div>
-                `;
-              })
-              .join("")}
-          </div>
-        `
-        )
-        .join("");
-
-      feed.querySelectorAll(".match-row").forEach((row) => {
-        row.addEventListener("click", () => {
-          const id = Number(row.dataset.id);
-          const match = allMatches.find((x) => x.fixture.id === id);
-          if (match) openMatchCentre(match);
-        });
-      });
-    }
-
-    async function loadFixtures() {
-      refreshBtn.disabled = true;
-      try {
-        const res = await fetch(`${WORKER_URL}/fixtures?live=all`);
-        const data = await res.json();
-        allMatches = Array.isArray(data.response) ? data.response : [];
-        renderFeed();
-      } catch (e) {
-        feed.innerHTML = `<div class="empty-note">Could not load live fixtures.</div>`;
-      } finally {
-        refreshBtn.disabled = false;
-      }
-    }
+        let analysisCache = null;
+    let lineupsCache = null;
+    let standingsCache = null;
 
     async function openMatchCentre(match) {
       selectedMatch = match;
       activeTab = "stats";
       analysisCache = null;
+      lineupsCache = null;
+      standingsCache = null;
 
       shell.classList.add("has-match");
       centre.classList.add("open");
@@ -580,80 +476,129 @@
       renderActiveTab();
     }
 
-    function renderStatsTab(data) {
-      const teams = Array.isArray(data?.response) ? data.response : [];
-      if (teams.length < 2) {
-        return `<div class="empty-note">No match statistics available for this fixture yet.</div>`;
+    async function ensureLineupsLoaded() {
+      if (lineupsCache || !selectedMatch) return;
+      centreBody.innerHTML = `<div class="empty-note">Loading lineups...</div>`;
+      try {
+        const res = await fetch(`${WORKER_URL}/lineups?fixture=${selectedMatch.fixture.id}`);
+        lineupsCache = await res.json();
+      } catch (e) {
+        lineupsCache = { error: true };
       }
-      const [home, away] = teams;
-      const hMap = Object.fromEntries((home.statistics || []).map((s) => [s.type, s.value]));
-      const aMap = Object.fromEntries((away.statistics || []).map((s) => [s.type, s.value]));
-      const keys = [...new Set([...Object.keys(hMap), ...Object.keys(aMap)])];
+    }
 
-      const possH = hMap["Ball Possession"] ?? "-";
-      const possA = aMap["Ball Possession"] ?? "-";
-      const shotsH = hMap["Total Shots"] ?? "-";
-      const shotsA = aMap["Total Shots"] ?? "-";
-      const xgH = hMap["expected_goals"] ?? "-";
-      const xgA = aMap["expected_goals"] ?? "-";
+    async function ensureStandingsLoaded() {
+      if (standingsCache || !selectedMatch) return;
+      centreBody.innerHTML = `<div class="empty-note">Loading table...</div>`;
+      const leagueId = selectedMatch.league.id;
+      const season = selectedMatch.league.season;
+      try {
+        const res = await fetch(
+          `${WORKER_URL}/standings?league=${leagueId}&season=${season}`
+        );
+        standingsCache = await res.json();
+      } catch (e) {
+        standingsCache = { error: true };
+      }
+    }
 
-      const pillsHtml = `
-        <div class="pills">
-          <div class="pill">
-            <div class="pill-label">Possession</div>
-            <div class="pill-val">${possH} / ${possA}</div>
-          </div>
-          <div class="pill">
-            <div class="pill-label">Shots</div>
-            <div class="pill-val">${shotsH} - ${shotsA}</div>
-          </div>
-          <div class="pill">
-            <div class="pill-label">xG</div>
-            <div class="pill-val">${xgH} - ${xgA}</div>
-          </div>
-        </div>
-      `;
+    function renderLineupsTab(data) {
+      const teams = Array.isArray(data?.response) ? data.response : [];
+      if (!teams.length) {
+        return `<div class="empty-note">Lineups not published for this match yet.</div>`;
+      }
+      return teams
+        .map((teamBlock) => {
+          const xi = (teamBlock.startXI || [])
+            .map(
+              (item) =>
+                `<div class="player-chip">#${item.player?.number ?? "-"} ${item.player?.name ?? ""}</div>`
+            )
+            .join("");
+          const subs = (teamBlock.substitutes || [])
+            .map((item) => item.player?.name)
+            .filter(Boolean)
+            .join(", ");
 
-      const barsHtml = keys
-        .map((type) => {
-          const hv = hMap[type] ?? 0;
-          const av = aMap[type] ?? 0;
-          const hn = parseNum(hv);
-          const an = parseNum(av);
-          const total = hn + an || 1;
-          const hp = Math.round((hn / total) * 100);
-          const ap = Math.round((an / total) * 100);
           return `
-            <div class="stat-block">
-              <div class="stat-meta">
-                <span>${hv ?? "-"}</span>
-                <span class="stat-name">${type}</span>
-                <span>${av ?? "-"}</span>
+            <div class="lineup-card">
+              <div class="lineup-head">
+                <span>${teamBlock.team?.name ?? "Team"}</span>
+                <span>${teamBlock.formation ?? ""}</span>
               </div>
-              <div class="bar-wrap">
-                <div class="bar-home-track"><div class="bar-fill-home" style="width:${hp}%"></div></div>
-                <div class="bar-away-track"><div class="bar-fill-away" style="width:${ap}%"></div></div>
-              </div>
+              <div class="player-list">${xi}</div>
+              ${subs ? `<div class="empty-note" style="text-align:left;padding:8px 0 0;">Bench: ${subs}</div>` : ""}
             </div>
           `;
         })
         .join("");
-
-      return pillsHtml + barsHtml;
     }
 
-    function renderActiveTab() {
-      if (!analysisCache || analysisCache.error) {
-        centreBody.innerHTML = `<div class="empty-note">Could not load match data from Worker.</div>`;
-        return;
+    function renderStandingsTab(data) {
+      const leagueObj = data?.response?.[0]?.league;
+      const groups = leagueObj?.standings || [];
+      const rows = groups.flat();
+      if (!rows.length) {
+        return `<div class="empty-note">Standings not available for this competition/season.</div>`;
       }
 
+      const homeId = selectedMatch?.teams?.home?.id;
+      const awayId = selectedMatch?.teams?.away?.id;
+
+      const bodyRows = rows
+        .map((r) => {
+          const teamId = r.team?.id;
+          const highlight = teamId === homeId || teamId === awayId ? "highlight-row" : "";
+          return `
+            <tr class="${highlight}">
+              <td>${r.rank}</td>
+              <td class="team-cell">
+                ${r.team?.logo ? `<img src="${r.team.logo}" alt="" onerror="this.remove()" />` : ""}
+                <span>${r.team?.name ?? ""}</span>
+              </td>
+              <td>${r.all?.played ?? 0}</td>
+              <td>${r.all?.win ?? 0}</td>
+              <td>${r.all?.draw ?? 0}</td>
+              <td>${r.all?.lose ?? 0}</td>
+              <td>${r.goalsDiff ?? 0}</td>
+              <td><strong>${r.points ?? 0}</strong></td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      return `
+        <div class="table-wrap">
+          <table class="standings-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th style="text-align:left;">Team</th>
+                <th>P</th>
+                <th>W</th>
+                <th>D</th>
+                <th>L</th>
+                <th>GD</th>
+                <th>Pts</th>
+              </tr>
+            </thead>
+            <tbody>${bodyRows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    async function renderActiveTab() {
       if (activeTab === "stats") {
+        if (!analysisCache || analysisCache.error) {
+          centreBody.innerHTML = `<div class="empty-note">Could not load match data from Worker.</div>`;
+          return;
+        }
         centreBody.innerHTML = renderStatsTab(analysisCache);
       } else if (activeTab === "events") {
-        const events = analysisCache.events || selectedMatch?.events || [];
+        const events = analysisCache?.events || selectedMatch?.events || [];
         if (!events.length) {
-          centreBody.innerHTML = `<div class="empty-note">Events are not included in your Worker's /analysis response yet.</div>`;
+          centreBody.innerHTML = `<div class="empty-note">No events returned for this fixture yet.</div>`;
           return;
         }
         centreBody.innerHTML = events
@@ -667,59 +612,24 @@
           )
           .join("");
       } else if (activeTab === "lineups") {
-        const lineups = analysisCache.lineups || [];
-        if (!lineups.length) {
-          centreBody.innerHTML = `<div class="empty-note">Lineups are not included in your Worker's /analysis response yet.</div>`;
+        await ensureLineupsLoaded();
+        if (activeTab !== "lineups") return;
+        if (!lineupsCache || lineupsCache.error) {
+          centreBody.innerHTML = `<div class="empty-note">Could not load lineups.</div>`;
           return;
         }
-        centreBody.innerHTML = lineups
-          .map(
-            (l) => `
-            <div class="league-group">
-              <div class="league-header">${l.team?.name ?? "Team"} (${l.formation ?? ""})</div>
-              <div class="empty-note">${(l.startXI || []).map((x) => x.player?.name).join(", ")}</div>
-            </div>
-          `
-          )
-          .join("");
-      } else {
-        centreBody.innerHTML = `<div class="empty-note">Standings tab is ready once you wire a /standings route in your Worker.</div>`;
+        centreBody.innerHTML = renderLineupsTab(lineupsCache);
+      } else if (activeTab === "standings") {
+        await ensureStandingsLoaded();
+        if (activeTab !== "standings") return;
+        if (!standingsCache || standingsCache.error) {
+          centreBody.innerHTML = `<div class="empty-note">Could not load table.</div>`;
+          return;
+        }
+        centreBody.innerHTML = renderStandingsTab(standingsCache);
       }
     }
 
-    document.querySelectorAll(".tab").forEach((tab) => {
-      tab.addEventListener("click", () => {
-        activeTab = tab.dataset.tab;
-        document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === tab));
-        renderActiveTab();
-      });
-    });
-
-    closeCentre.addEventListener("click", () => {
-      selectedMatch = null;
-      centre.classList.remove("open");
-      shell.classList.remove("has-match");
-      renderFeed();
-    });
-
-    searchInput.addEventListener("input", renderFeed);
-    refreshBtn.addEventListener("click", loadFixtures);
-
-    autoBtn.addEventListener("click", () => {
-      if (autoTimer) {
-        clearInterval(autoTimer);
-        autoTimer = null;
-        autoBtn.textContent = "Auto: OFF";
-      } else {
-        autoTimer = setInterval(() => {
-          loadFixtures();
-          if (selectedMatch) openMatchCentre(selectedMatch);
-        }, 60000);
-        autoBtn.textContent = "Auto: 60s";
-      }
-    });
-
-    loadFixtures();
   </script>
 </body>
 </html>
